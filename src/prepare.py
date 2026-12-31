@@ -7,8 +7,8 @@ LON0,LAT0=139.79,36.66;KX=math.cos(math.radians(LAT0))*111.32/K;KY=110.97/K
 xy=lambda p:((p[0]-LON0)*KX,(p[1]-LAT0)*KY)          # 東が+x、北が+y
 BOX=(*xy((139.30,36.18)),*xy((140.32,37.17)))
 STEP=.04;W=.075;NEAR=5/K                              # 点の間隔 / 並走路線のずらし幅 / 県境の外を何kmまで描くか
-USE='JR-East.Utsunomiya JR-East.Nikko JR-East.Karasuyama JR-East.Ryomo JR-East.Mito Tobu.Nikko Tobu.Utsunomiya Tobu.Kinugawa Tobu.Sano Tobu.Isesaki UtsunomiyaLightRail.UtsunomiyaLightRail Moka.Moka WataraseKeikoku.WataraseKeikoku Tobu.JRTobuConnection'.split()
-NAME={'JR-East.Utsunomiya':'JR宇都宮線','JR-East.Nikko':'JR日光線','JR-East.Karasuyama':'JR烏山線','JR-East.Ryomo':'JR両毛線','JR-East.Mito':'JR水戸線','Tobu.Nikko':'東武日光線','Tobu.Utsunomiya':'東武宇都宮線','Tobu.Kinugawa':'東武鬼怒川線','Tobu.Sano':'東武佐野線','Tobu.Isesaki':'東武伊勢崎線','UtsunomiyaLightRail.UtsunomiyaLightRail':'宇都宮LRT','Moka.Moka':'真岡鐵道','WataraseKeikoku.WataraseKeikoku':'わたらせ渓谷鐵道','Tobu.JRTobuConnection':'JR・東武直通特急'}
+USE='JR-East.Utsunomiya JR-East.Tohoku JR-East.Nikko JR-East.Karasuyama JR-East.Ryomo JR-East.Mito Tobu.Nikko Tobu.Utsunomiya Tobu.Kinugawa Tobu.Sano Tobu.Isesaki UtsunomiyaLightRail.UtsunomiyaLightRail Moka.Moka WataraseKeikoku.WataraseKeikoku Tobu.JRTobuConnection'.split()
+NAME={'JR-East.Utsunomiya':'JR宇都宮線','JR-East.Tohoku':'JR東北本線*','JR-East.Nikko':'JR日光線','JR-East.Karasuyama':'JR烏山線','JR-East.Ryomo':'JR両毛線','JR-East.Mito':'JR水戸線','Tobu.Nikko':'東武日光線','Tobu.Utsunomiya':'東武宇都宮線','Tobu.Kinugawa':'東武鬼怒川線','Tobu.Sano':'東武佐野線','Tobu.Isesaki':'東武伊勢崎線','UtsunomiyaLightRail.UtsunomiyaLightRail':'宇都宮LRT','Moka.Moka':'真岡鐵道','WataraseKeikoku.WataraseKeikoku':'わたらせ渓谷鐵道','Tobu.JRTobuConnection':'JR・東武直通特急'}
 COL={'Tobu.Nikko':'#35d9c8','Tobu.JRTobuConnection':'#35d9c8','Tobu.Utsunomiya':'#b08cff','Tobu.Kinugawa':'#ff8fd0'}   # もとの色はJR宇都宮線と見分けにくいので変える
 def chains(W):                                        # 端がつながる線をまとめる
     st=collections.defaultdict(list)
@@ -126,6 +126,35 @@ DAYS=[('trips',('Weekday',)),('trips_holiday',('SaturdayHoliday','Saturday'))]  
 lines=[];S0=[];TR=[[] for _ in DAYS];hub=collections.Counter();skipped=collections.Counter()
 TN=[''];TT={}
 for f in glob.glob(SRC+'/tt/*.json'):T=json.load(open(f,encoding='utf8'));TT[T[0]['r']]=T
+# ── 東北本線（黒磯〜新白河）：本数は実データ、時刻は推定 ──
+#   本数＝全国鉄道運行本数データ2026。時刻は「黒磯で宇都宮線に接続し、1日にほぼ均等」と仮定して作る。実際の時刻表ではない
+import csv
+def tohoku():
+    rid='JR-East.Tohoku';row=next(r for r in csv.reader(open(SRC+'/honsu2026.csv',encoding='cp932')) if r[4]=='東北線' and r[6]=='黒磯' and r[7]=='新白河');km=float(row[9])
+    S=[('Kuroiso','黒磯',140.0601,36.9702),('Takaku','高久',140.0873,36.9966),('Kurodahara','黒田原',140.1196,37.0228),('Toyohara','豊原',140.1556,37.0555),('Shirasaka','白坂',140.1843,37.0948),('ShinShirakawa','新白河',140.1884,37.1231)]
+    H=chains([geom(e['geometry']) for e in L('norail.json')['elements'] if '東北本線' in e['tags']['name']])
+    H=[c if c[0][1]<c[-1][1] else c[::-1] for c in H]     # どれも南から北の向きにそろえる
+    N=max(H,key=len);G=[c for c in H if c[-1][1]<=N[0][1]+.001 and c is not N]
+    if G:N=min(G,key=lambda c:math.dist(xy(c[-1]),xy(N[0])))+N   # 黒磯のすぐ北で途切れた約600mを直線でつなぐ
+    C=N
+    i,j=[min(range(len(C)),key=lambda k:math.dist(C[k],s[2:])) for s in(S[0],S[-1])];C=C[i:j+1];cum=[0]
+    for a,b in zip(C,C[1:]):cum.append(cum[-1]+math.dist(xy(a),xy(b)))
+    at=[cum[min(range(len(C)),key=lambda k:math.dist(C[k],s[2:]))]/cum[-1] for s in S];run=round(km/57*60)   # 表定時速57kmと仮定
+    for s in S:ST[f'{rid}.{s[0]}']=dict(id=f'{rid}.{s[0]}',title=dict(ja=s[1]),coord=list(s[2:]),railway=rid)
+    ids=[f'{rid}.{s[0]}' for s in S];RW[rid]=dict(id=rid,title=dict(ja='東北本線'),stations=ids,color='#b6f03c',carComposition=2);CO[rid]=dict(id=rid,sublines=[dict(type='main',coords=C)])
+    mi=lambda t:sec(t)//60;hm=lambda m:'%02d:%02d'%((m//60+3)%24,m%60);T=[]
+    for d in('Weekday','SaturdayHoliday'):
+        U=[t['tt'] for t in TT['JR-East.Utsunomiya'] if day(t)==d];K='JR-East.Utsunomiya.Kuroiso'
+        arr=sorted(mi(x[-1]['a']) for x in U if x[-1]['s']==K and x[-1].get('a'));dep=sorted(mi(x[0]['d']) for x in U if x[0]['s']==K)
+        for k,n,conn,s in((0,int(row[10]),arr,6),(1,int(row[11]),dep,-6)):
+            used=set()
+            for q in range(n):                        # 5:50〜22:00に均等に置き、近い接続列車に合わせる
+                m=170+round(970*q/(n-1));c=[x for x in conn if x not in used and abs(x+s-m)<=25];b=min(c,key=lambda x:abs(x+s-m)) if c else None
+                if b is not None:used.add(b);m=b+s
+                ts=[m+round(run*p) for p in at] if k==0 else [m-round(run*p) for p in at][::-1];I=ids if k==0 else ids[::-1]
+                T.append(dict(id=f'{rid}.est{k}{q}.{d}',r=rid,tt=[{'s':i,('d' if z<5 else 'a'):hm(t)} for z,(i,t) in enumerate(zip(I,ts))]))
+    TT[rid]=T;print('東北本線（推定）',row[10],row[11],'本 所要',run,'分',[t['tt'][0].get('d') for t in T if t['id'].endswith('.Weekday')])
+tohoku()
 for rid in USE:
     T=TT[rid];R=RW[rid];P=raw(rid);S=shift(rid)
     ids=R['stations'];pts=[xy(ST[i]['coord']) for i in ids];cum=[0]
@@ -237,10 +266,9 @@ lakes=[]
 for e in L('lake.json')['elements']:
     c=max(chains([geom(m['geometry']) for m in e['members'] if m['role']!='inner' and m.get('geometry')]),key=len);q=simp([xy(p) for p in c],.008);c0=(sum(p[0] for p in q)/len(q),sum(p[1] for p in q)/len(q));lakes.append(dict(name=e['tags']['name'],z=round(max(ground(c0),min(ground(p) for p in q))+.03,3),p=rnd(q)))
 ghost=[]                                              # 時刻表データのない路線は、線だけ描く
-for nm,k in (('東北新幹線','東北新幹線'),('野岩鉄道','野岩'),('東北本線（黒磯より北）','東北本線')):
+for nm,k in (('東北新幹線','東北新幹線'),('野岩鉄道','野岩')):
     for c in chains([geom(e['geometry']) for e in L('norail.json')['elements'] if k in e['tags']['name']]):
         P=[xy(q) for q in c]
-        if k=='東北本線':P=[q for q in P if q[1]>xy((0,36.9700))[1]]
         for p in cut(P,near_ok):
             if sum(dist(a,b) for a,b in zip(p,p[1:]))>.8:ghost.append(dict(name=nm,p=rnd(drape(simp(p,.01),.03))))
 out=rnd(drape(PREF,.02))

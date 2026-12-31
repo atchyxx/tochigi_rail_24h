@@ -16,6 +16,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 © OpenStreetMap contributors。Open Database License (ODbL) 1.0。 https://www.openstreetmap.org/copyright
 
+## 全国鉄道運行本数データ2026（東北本線 黒磯〜新白河の本数）
+
+西澤明（地域・交通データ研究所）作成。Creative Commons Attribution 4.0（CC BY 4.0）。 https://gtfs-gis.jp/railway_honsu/ ライセンス：https://creativecommons.org/licenses/by/4.0/
+
+本数だけを使い、時刻は独自に推定した。
+
 ## 国土地理院 標高タイル（地形）
 
 出典：国土地理院ウェブサイト（https://maps.gsi.go.jp/development/ichiran.html）の標高タイルを加工して作成
