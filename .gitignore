@@ -1,0 +1,5 @@
+*.blend1
+.DS_Store
+node_modules/
+# 100MBを超える動画は入れない
+*.mp4

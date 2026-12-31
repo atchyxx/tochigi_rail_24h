@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>栃木の電車 24時間</title>
+<meta name="claude:search" content="栃木県を走るJR・東武・宇都宮LRT・真岡鐵道・わたらせ渓谷鐵道を、日光や那須の山の地形の上に3Dで描き、平日と土休日のダイヤを早送りで走らせるThree.jsのページ。">
+<meta name="description" content="栃木県を走る列車を、平日・土休日の時刻表で早送りする3D地図"><!--PWA-->
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#050914;color:#fff;font:15px/1.5 "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif}
+#gl,#hud{position:fixed;inset:0;width:100%;height:100%}#hud{pointer-events:none}#gl{cursor:grab;touch-action:none}#gl:active{cursor:grabbing}
+#load{position:fixed;inset:0;display:grid;place-content:center;background:#050914;z-index:9}
+#scrub{position:fixed;margin:0;opacity:0;cursor:ew-resize}#scrub:focus-visible{opacity:.35}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px clamp(14px,2.3vw,44px) 12px;display:flex;gap:8px;align-items:center;overflow-x:auto;white-space:nowrap}
+button,select,summary{font:600 14px/1 inherit;font-family:inherit;color:#fff;background:#1b2c48;border:1px solid #4a6890;border-radius:8px;height:36px;padding:0 13px;cursor:pointer;flex:none}
+button:hover,select:hover,summary:hover{background:#28406a}button[aria-pressed=true]:is([data-v],[data-day]){background:#ffd06e;color:#10192b;border-color:#ffd06e}
+:focus-visible{outline:3px solid #ffd06e;outline-offset:2px}#play{min-width:92px}.seg{display:flex;flex:none}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;border-left:0}.gap{width:10px;flex:none}
+#sel{position:fixed;right:clamp(14px,2.3vw,44px);bottom:12px;z-index:3}#sel summary{list-style:none;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+#sel[open] #panel{position:absolute;right:0;bottom:46px;width:min(340px,88vw);max-height:min(66vh,620px);overflow:auto;background:#0b1528;border:1px solid #4a6890;border-radius:12px;padding:14px}
+#panel .q{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}fieldset{border:0;border-top:1px solid #2a3f60;margin:0;padding:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}legend{padding:0 8px 0 0;color:#bcd0ea;font-weight:700;font-size:13px}
+label{display:flex;align-items:center;gap:7px;font-size:13px;min-height:28px;cursor:pointer}label i{width:12px;height:12px;border-radius:3px;flex:none}input[type=checkbox]{accent-color:#ffd06e;width:16px;height:16px;margin:0;flex:none}
+@media(max-width:759px){#sel{bottom:auto;top:176px;right:14px}#sel[open] #panel{bottom:auto;top:44px;max-height:56vh}#bar span:last-child{display:none}}
+.export #bar,.export #sel,.export #scrub{display:none}
+</style></head><body><canvas id="gl"></canvas><canvas id="hud" role="img" aria-label="栃木県の立体地図と、時刻、走行中の列車の本数"></canvas><div id="load" role="status">読み込み中…</div><script>for(const e of["error","unhandledrejection"])addEventListener(e,()=>{const l=document.getElementById("load");if(l)l.textContent="このブラウザーでは表示できませんでした。新しいSafari・Chrome・Edgeでお試しください。"})</script>
+<input id="scrub" type="range" min="0" max="1439" step="1" value="0" aria-label="時刻">
+<div id="bar"><button id="play" aria-pressed="true">一時停止</button><span class="seg" role="group" aria-label="ダイヤ"><button data-day="weekday" aria-pressed="true">平日</button><button data-day="holiday" aria-pressed="false">土休日</button></span><select id="speed" aria-label="早送りの速さ"><option value="1440">1時間を60秒</option><option value="480">1時間を20秒</option><option value="240">1時間を10秒</option><option value="96" selected>1時間を4秒</option><option value="48">1時間を2秒</option></select><span class="gap"></span>
+<button data-v="auto" aria-pressed="true">おまかせ</button><button data-v="all">全体</button><button data-v="utsu">宇都宮・LRT</button><button data-v="nikko">日光・鬼怒川</button><button data-v="nasu">那須</button><button data-v="south">小山・両毛</button><button data-v="top">真上</button><span style="width:130px;flex:none"></span></div>
+<details id="sel"><summary>路線をえらぶ</summary><div id="panel"><div class="q"><button id="p-all">すべて</button><button id="p-sub">東武だけ</button><button id="p-jr">JRだけ</button><button id="p-none">すべて消す</button></div><div id="lines"></div></div></details>
+<script type="text/plain" id="d-net">/*NET*/</script><script type="text/plain" id="d-trips">/*TRIPS*/</script><script type="text/plain" id="d-trips-h">/*TRIPSH*/</script><script type="text/plain" id="d-glb">/*GLB*/</script>
+<script type="module">/*JS*/</script></body></html>
